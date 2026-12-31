@@ -14,21 +14,10 @@ AI Pública
 Payload workspace.paginacao_pedido_2.population_data_bronze_raw
    │
    ├─ BRONZE  (Ingestão por API push (requests))
-   │    workspace.paginacao_pedido_2.population_data_mv
+   │    workspace.paginacao_pedido_2.population_data
    │
    ├─ SILVER (AUTO CDC FROM SNAPSHOT — SCD2, TRACK HISTORY nas colunas de negócio)
-   │    workspace.olist.silver_customers / silver_orders / silver_order_items
-   │    · WITH VERSION: próxima versão não processada (watermark persistido no flow)
-   │    · inserts = chave nova · updates = valor alterado · deletes = chave ausente
-   │      (linha encerrada com __END_AT = versão)
-   │    · :load_from_date limita a carga inicial (parametrizada)
-   │
-   └─ GOLD
-        workspace.olist.ecommerce_gold               (MV, estado corrente por pedido)
-        workspace.olist.ecommerce_gold_orders_per_day (MV, agregado diário)
-        workspace.olist.ecommerce_gold_reprocess_window (ST, REPLACE WHERE idempotente)
-        workspace.olist.reconciliacao_origem_destino (MV, reconciliação)
-        workspace.olist.controle_watermark           (MV, watermark por tabela)
+   │    workspace.paginacao_pedido_2.population_data_silver
 ```
 
 ### Arquivos (`transformations/`)
@@ -49,12 +38,12 @@ Payload workspace.paginacao_pedido_2.population_data_bronze_raw
 | Retry com backoff para erros transitórios | Retry repete 3 vezes com backoff exponencial, `TransientError` sendo a exceção |
 | Timeout e limite de chamadas | Limites de chamadas definida em código, com timeout definido no retry |
 | Persistência do payload original | Payload original salva na camada bronze com o dataframe e schema originais |
-| Controle de versão do contrato JSON | Watermark canônico persistido no estado do flow (`last_snapshot_version()`); materializado para auditoria em `workspace.olist.controle_watermark` |
-| Execução incremental por indicador e período | Origem lida por janelas de extração (um extrato por janela); MVs gold com `CLUSTER BY` (liquid clustering) nas datas |
-| Retomada após falha sem duplicar resultados | Secret scope `olist_lab_pg` (chaves `pg_host`, `pg_user`, `pg_password`); nenhum segredo em código-fonte — apenas o NOME do scope |
-| Tabela de auditoria por chamada | `workspace.olist.reconciliacao_origem_destino` compara a última extração (bronze) com o estado corrente (silver), por tabela, com diferença e status OK/DIVERGENCIA |
-| Tratamento de resposta vazia, parcial ou alterada | §4 abaixo |
-| Parametrização sem editar o código | `workspace.olist.ecommerce_gold_reprocess_window`: `FLOW REPLACE WHERE` na janela `[window_start, window_end)` — substituição atômica: apaga e recalcula a janela; N execuções nunca duplicam chaves (verificado: 16 linhas / 16 pedidos após 2 reprocessamentos) |
+| Controle de versão do contrato JSON |  |
+| Execução incremental por indicador e período |  |
+| Retomada após falha sem duplicar resultados |  |
+| Tabela de auditoria por chamada |  |
+| Tratamento de resposta vazia, parcial ou alterada |  |
+| Parametrização sem editar o código |  |
 
 ### Parâmetros do pipeline (settings)
 
