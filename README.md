@@ -8,11 +8,10 @@ serverless + Photon), catálogo `workspace`, schema de publicação `paginacao_p
 ## 1. Arquitetura
 
 ```
-PostgreSQL de laboratório (Olist)
-   │  job de extração (credenciais no secret scope olist_lab_pg)
-   │  1 snapshot COMPLETO por tabela/janela → <tabela>_v<NNN>.csv
+AI Pública
+   │  payload salvo em tabela
    ▼
-UC Volume /Volumes/workspace/default/olist_ecommerce/pg_landing/
+Payload workspace.paginacao_pedido_2.population_data_bronze_raw
    │
    ├─ BRONZE  (Ingestão por API push (requests))
    │    workspace.paginacao_pedido_2.population_data_mv
@@ -36,7 +35,7 @@ UC Volume /Volumes/workspace/default/olist_ecommerce/pg_landing/
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| `bronze.sql` | 3 streaming tables de arquivamento bruto — Auto Loader, `extract_version` do nome do arquivo, expectation `_rescued_data IS NULL` (WARN: bronze não descarta nada) |
+| `bronze.sql` | 2 streaming tables de arquivamento bruto — API push |
 | `silver.sql` | 3 flows `AUTO CDC ... FROM SNAPSHOT ... WITH VERSION` — SCD2, `KEYS` por tabela, `TRACK HISTORY ON * EXCEPT (source_version)` |
 | `gold.sql` | MVs gold + janela de reprocessamento (`FLOW REPLACE WHERE` parametrizada) + reconciliação + watermark |
 | `config.py` | Contrato da origem e do secret scope — sem valor sensível em código |
@@ -47,8 +46,8 @@ UC Volume /Volumes/workspace/default/olist_ecommerce/pg_landing/
 | Requisito | Implementação |
 | --- | --- |
 | Paginação automática | Dados `meta` da página ingeridos como `data[0]` para efeitos de paginação |
-| Retry com backoff para erros transitórios | Retry repete 3 vezes com backoff exponencial, classe TransientError sendo a exceção |
-| Timeout e limite de chamadas |  |
+| Retry com backoff para erros transitórios | Retry repete 3 vezes com backoff exponencial, `TransientError` sendo a exceção |
+| Timeout e limite de chamadas | Limites de chamadas definida em código, com timeout definido no retry |
 | Persistência do payload original | Payload original salva na camada bronze com o dataframe e schema originais |
 | Controle de versão do contrato JSON | Watermark canônico persistido no estado do flow (`last_snapshot_version()`); materializado para auditoria em `workspace.olist.controle_watermark` |
 | Execução incremental por indicador e período | Origem lida por janelas de extração (um extrato por janela); MVs gold com `CLUSTER BY` (liquid clustering) nas datas |
