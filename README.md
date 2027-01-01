@@ -16,7 +16,7 @@ Payload workspace.paginacao_pedido_2.population_data_bronze_raw
    ├─ BRONZE  (Ingestão por API push (requests))
    │    workspace.paginacao_pedido_2.population_data
    │
-   ├─ SILVER (AUTO CDC FROM SNAPSHOT — SCD2, TRACK HISTORY nas colunas de negócio)
+   ├─ SILVER 
    │    workspace.paginacao_pedido_2.population_data_silver
 ```
 
